@@ -1,4 +1,4 @@
-import requests
+from curl_cffi import requests
 import pandas as pd
 import time
 from .utils import process_historical_data
@@ -15,13 +15,10 @@ class NSEData:
     }
 
     def __init__(self):
-        self.session = requests.Session()
+        self.session = requests.Session(impersonate="chrome120")
         self.session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'Accept': 'application/json, text/plain, */*',
             'Accept-Language': 'en-US,en;q=0.9',
-            'Accept-Encoding': 'gzip, deflate, br',
-            'Content-Type': 'application/json',
             'Origin': 'https://charting.nseindia.com',
             'Referer': 'https://charting.nseindia.com/'
         })
@@ -33,9 +30,10 @@ class NSEData:
         """Ensure NSE cookies are set for API access."""
         if not self._cookies_set:
             try:
-                self.session.get("https://www.nseindia.com", timeout=10)
+                self.session.get("https://www.nseindia.com", timeout=15)
+                self.session.get("https://charting.nseindia.com", timeout=10)
                 self._cookies_set = True
-            except requests.exceptions.RequestException:
+            except Exception:
                 pass
 
     def search(self, symbol, segment='EQ'):
@@ -64,8 +62,8 @@ class NSEData:
             return pd.DataFrame()
 
         try:
-            payload = {"symbol": symbol, "segment": segment}
-            response = self.session.post(self.search_url, json=payload, timeout=10)
+            params = {"symbol": symbol, "segment": segment}
+            response = self.session.get(self.search_url, params=params, timeout=10)
             response.raise_for_status()
             result = response.json()
 
@@ -76,7 +74,7 @@ class NSEData:
             df = pd.DataFrame(result['data'])
             return df[['symbol', 'scripcode', 'description', 'type', 'exchange']]
 
-        except requests.exceptions.RequestException as e:
+        except Exception as e:
             print(f"Search failed: {e}")
             return pd.DataFrame()
 
@@ -142,7 +140,7 @@ class NSEData:
         }
 
         try:
-            response = self.session.post(self.historical_url, json=payload, timeout=10)
+            response = self.session.get(self.historical_url, params=payload, timeout=10)
             response.raise_for_status()
             result = response.json()
 
@@ -152,7 +150,7 @@ class NSEData:
 
             return process_historical_data(result['data'], interval)
 
-        except requests.exceptions.RequestException as e:
+        except Exception as e:
             print(f"An error occurred while fetching historical data: {e}")
             return pd.DataFrame()
 

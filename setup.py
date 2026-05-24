@@ -9,7 +9,7 @@ setup(
     url='https://github.com/marketcalls/openchart',
     packages=find_packages(),
     install_requires=[
-        'requests',
+        'curl_cffi',
         'pandas',
     ],
     classifiers=[
